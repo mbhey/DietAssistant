@@ -5,11 +5,13 @@ import DietView from './components/DietView';
 import TrainView from './components/TrainView';
 import AICoachView from './components/AICoachView';
 import OnboardingView from './components/OnboardingView';
+import ProfileView from './components/ProfileView';
 
 function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [userGoals, setUserGoals] = useState(null);
   const [loggedFoods, setLoggedFoods] = useState([]);
+  const [readinessData, setReadinessData] = useState({ hrv_ms: 60, sleep_score: 80 });
 
   useEffect(() => {
     const goals = localStorage.getItem('user_goals');
@@ -19,6 +21,10 @@ function App() {
     const foods = localStorage.getItem('logged_foods');
     if (foods) {
       setLoggedFoods(JSON.parse(foods));
+    }
+    const readiness = localStorage.getItem('readiness_data');
+    if (readiness) {
+      setReadinessData(JSON.parse(readiness));
     }
   }, []);
 
@@ -41,10 +47,17 @@ function App() {
     switch (activeTab) {
       case 'home': return <HomeView userGoals={userGoals} loggedFoods={loggedFoods} />;
       case 'diet': return <DietView loggedFoods={loggedFoods} setLoggedFoods={handleSetLoggedFoods} />;
-      case 'train': return <TrainView />;
+      case 'train': return <TrainView readinessData={readinessData} />;
       case 'ai': return <AICoachView />;
-      case 'profile': return <div className="p-4"><h2>Profile (Coming Soon)</h2><button className="btn-secondary" onClick={() => { localStorage.removeItem('user_goals'); localStorage.removeItem('logged_foods'); setUserGoals(null); setLoggedFoods([]); }}>Reset App</button></div>;
-      default: return <HomeView userGoals={userGoals} loggedFoods={loggedFoods} />;
+      case 'profile': return (
+        <ProfileView 
+          userGoals={userGoals} 
+          setUserGoals={setUserGoals} 
+          readinessData={readinessData} 
+          setReadinessData={setReadinessData} 
+        />
+      );
+      default: return <HomeView userGoals={userGoals} loggedFoods={loggedFoods} readinessData={readinessData} />;
     }
   };
 

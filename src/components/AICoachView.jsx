@@ -48,6 +48,26 @@ export default function AICoachView() {
     }
   };
 
+  const handleVoiceInput = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Voice recognition not supported in this browser.');
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.start();
+    
+    recognition.onresult = (event) => {
+      const text = event.results[0][0].transcript;
+      setInputValue(text);
+    };
+    
+    recognition.onerror = (event) => {
+      console.error(event.error);
+    };
+  };
+
   const handleKeyPress = (e) => {
     if (e.key === 'Enter') {
       sendMessage(inputValue);
@@ -109,7 +129,10 @@ export default function AICoachView() {
       </div>
 
       <div style={{ marginTop: 'auto', display: 'flex', gap: '12px', alignItems: 'center' }}>
-        <button style={{ background: 'rgba(255,255,255,0.1)', border: 'none', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)', flexShrink: 0, cursor: 'pointer' }}>
+        <button 
+          style={{ background: 'rgba(255,255,255,0.1)', border: 'none', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)', flexShrink: 0, cursor: 'pointer' }}
+          onClick={handleVoiceInput}
+        >
           <Mic size={20} />
         </button>
         <div style={{ flex: 1, position: 'relative' }}>

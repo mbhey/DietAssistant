@@ -1,18 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Play, CheckCircle, ChevronRight, Activity, Loader } from 'lucide-react';
 
-export default function TrainView() {
+export default function TrainView({ readinessData }) {
   const [plan, setPlan] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchPlan = async () => {
       try {
-        // Send mock readiness data (e.g., low HRV simulation)
         const response = await fetch('http://localhost:8888/api/training/plan', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ hrv_ms: 45, sleep_score: 65 })
+          body: JSON.stringify(readinessData)
         });
         const data = await response.json();
         setPlan(data);

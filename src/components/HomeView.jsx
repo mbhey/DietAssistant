@@ -1,7 +1,7 @@
 import React from 'react';
 import { Camera, Play, Activity, Heart, Moon } from 'lucide-react';
 
-export default function HomeView({ userGoals, loggedFoods = [] }) {
+export default function HomeView({ userGoals, loggedFoods = [], readinessData }) {
   const dailyCalories = userGoals?.daily_calories || 2500;
   const targetProtein = userGoals?.macros?.protein_g || 150;
   const targetCarbs = userGoals?.macros?.carbs_g || 250;
@@ -19,28 +19,28 @@ export default function HomeView({ userGoals, loggedFoods = [] }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h2 style={{ margin: 0 }}>Good Morning, Alex!</h2>
+          <h2 style={{ margin: 0 }}>Good Morning, {userGoals?.name || 'Alex'}!</h2>
           <p className="text-sec">Let's crush today's goals.</p>
         </div>
         <div style={{ width: 40, height: 40, borderRadius: '50%', backgroundColor: '#333', overflow: 'hidden' }}>
-          <img src="https://ui-avatars.com/api/?name=Alex&background=random" alt="Profile" style={{ width: '100%', height: '100%' }} />
+          <img src={`https://ui-avatars.com/api/?name=${userGoals?.name || 'Alex'}&background=random`} alt="Profile" style={{ width: '100%', height: '100%' }} />
         </div>
       </div>
 
       <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', textAlign: 'center' }}>
         <div>
           <Moon className="text-cyan" style={{ marginBottom: '8px' }} />
-          <h3>85%</h3>
+          <h3>{readinessData?.sleep_score || 0}%</h3>
           <p className="text-sec">Sleep</p>
         </div>
         <div>
           <Heart className="text-green" style={{ marginBottom: '8px' }} />
-          <h3>60ms</h3>
+          <h3>{readinessData?.hrv_ms || 0}ms</h3>
           <p className="text-sec">HRV</p>
         </div>
         <div>
           <Activity className="text-cyan" style={{ marginBottom: '8px' }} />
-          <h3>High</h3>
+          <h3>{readinessData?.hrv_ms > 50 ? 'High' : 'Low'}</h3>
           <p className="text-sec">Recovery</p>
         </div>
       </div>
