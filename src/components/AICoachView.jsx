@@ -1,24 +1,41 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mic, Send, Sparkles, Loader } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 
-export default function AICoachView() {
-  const [messages, setMessages] = useState([
-    {
-      role: 'ai',
-      content: "Good morning Alex! I noticed your sleep was great but your HRV is slightly lower than baseline today. I've adjusted your heavy lifting session to an active recovery session to prevent overtraining.",
-      suggestions: ["What should I eat?", "Start Workout"]
-    }
-  ]);
+export default function AICoachView({ authFetch, userGoals }) {
+  const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const messagesEndRef = useRef(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  // Load persistent chat history on mount
+  useEffect(() => {
+    const loadHistory = async () => {
+      try {
+        const res = await authFetch('/api/chat/history?limit=30');
+        const data = await res.json();
+        if (data.status === 'success' && data.messages.length > 0) {
+          setMessages(data.messages);
+        } else {
+          // Welcome message for new users
+          setMessages([{
+            role: 'ai',
+            content: `Hey ${userGoals?.name || 'there'}! 👋 I'm your AI fitness coach. I'm here to help you with nutrition, workouts, recovery, and motivation. What's on your mind?`,
+            suggestions: ['What should I eat for muscle gain?', 'How do I improve my HRV?']
+          }]);
+        }
+      } catch (err) {
+        console.error('Failed to load chat history', err);
+      } finally {
+        setHistoryLoaded(true);
+      }
+    };
+    loadHistory();
+  }, []);
 
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isLoading]);
 
   const sendMessage = async (text) => {
@@ -31,18 +48,23 @@ export default function AICoachView() {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://localhost:8888/api/chat', {
+      const res = await authFetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: newMessages })
+        body: JSON.stringify({ messages: newMessages, save_history: true }),
       });
-      const data = await response.json();
+      const data = await res.json();
       if (data.status === 'success') {
         setMessages([...newMessages, data.reply]);
+      } else {
+        setMessages([...newMessages, { 
+          role: 'ai', 
+          content: data.reply?.content || 'Sorry, I encountered an error. Please try again.', 
+          suggestions: ['Retry'] 
+        }]);
       }
     } catch (err) {
       console.error(err);
-      setMessages([...newMessages, { role: 'ai', content: 'Sorry, I am having trouble connecting to the server.' }]);
+      setMessages([...newMessages, { role: 'ai', content: 'Sorry, I\'m having trouble connecting. Please try again.' }]);
     } finally {
       setIsLoading(false);
     }
@@ -57,21 +79,14 @@ export default function AICoachView() {
     const recognition = new SpeechRecognition();
     recognition.lang = 'en-US';
     recognition.start();
-    
     recognition.onresult = (event) => {
-      const text = event.results[0][0].transcript;
-      setInputValue(text);
+      setInputValue(event.results[0][0].transcript);
     };
-    
-    recognition.onerror = (event) => {
-      console.error(event.error);
-    };
+    recognition.onerror = (event) => console.error(event.error);
   };
 
   const handleKeyPress = (e) => {
-    if (e.key === 'Enter') {
-      sendMessage(inputValue);
-    }
+    if (e.key === 'Enter') sendMessage(inputValue);
   };
 
   return (
@@ -81,10 +96,16 @@ export default function AICoachView() {
           <Sparkles className="text-cyan" />
           AI Coach
         </h2>
-        <p className="text-sec">Always here to help you optimize.</p>
+        <p className="text-sec">Your persistent fitness companion.</p>
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '16px', paddingBottom: '20px' }}>
+        {!historyLoaded && (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '20px' }}>
+            <Loader className="spin" size={24} />
+          </div>
+        )}
+
         {messages.map((msg, idx) => (
           <div key={idx} style={{ display: 'flex', gap: '12px', alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '85%' }}>
             {msg.role === 'ai' && (
@@ -92,18 +113,17 @@ export default function AICoachView() {
                 <Sparkles size={18} color="#000" />
               </div>
             )}
-            <div className="glass-card" style={{ 
-              padding: '12px 16px', 
-              borderRadius: msg.role === 'user' ? '16px 4px 16px 16px' : '4px 16px 16px 16px', 
+            <div className="glass-card" style={{
+              padding: '12px 16px',
+              borderRadius: msg.role === 'user' ? '16px 4px 16px 16px' : '4px 16px 16px 16px',
               background: msg.role === 'user' ? 'var(--surface-color)' : 'rgba(0, 255, 255, 0.05)',
               border: msg.role === 'ai' ? '1px solid rgba(0, 255, 255, 0.2)' : '1px solid var(--surface-border)'
             }}>
-              <p style={{ fontSize: '0.95rem', lineHeight: '1.5', marginBottom: (msg.role === 'ai' && msg.suggestions && msg.suggestions.length > 0) ? '12px' : '0' }}>
-                {msg.content}
-              </p>
-              
-              {msg.role === 'ai' && msg.suggestions && msg.suggestions.length > 0 && idx === messages.length - 1 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div className="markdown-content" style={{ fontSize: '0.95rem', lineHeight: '1.5', color: 'var(--text-primary)' }}>
+                <ReactMarkdown>{msg.content}</ReactMarkdown>
+              </div>
+              {msg.role === 'ai' && msg.suggestions?.length > 0 && idx === messages.length - 1 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
                   {msg.suggestions.map((sug, i) => (
                     <button key={i} className="btn-secondary" style={{ justifyContent: 'flex-start', padding: '10px', fontSize: '0.9rem' }} onClick={() => sendMessage(sug)}>
                       {sug}
@@ -114,14 +134,14 @@ export default function AICoachView() {
             </div>
           </div>
         ))}
-        
+
         {isLoading && (
           <div style={{ display: 'flex', gap: '12px', alignSelf: 'flex-start', maxWidth: '85%' }}>
             <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'var(--accent-cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
               <Sparkles size={18} color="#000" />
             </div>
             <div className="glass-card" style={{ padding: '12px 16px', borderRadius: '4px 16px 16px 16px', background: 'rgba(0, 255, 255, 0.05)' }}>
-               <Loader className="spin" size={20} />
+              <Loader className="spin" size={20} />
             </div>
           </div>
         )}
@@ -129,23 +149,23 @@ export default function AICoachView() {
       </div>
 
       <div style={{ marginTop: 'auto', display: 'flex', gap: '12px', alignItems: 'center' }}>
-        <button 
+        <button
           style={{ background: 'rgba(255,255,255,0.1)', border: 'none', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)', flexShrink: 0, cursor: 'pointer' }}
           onClick={handleVoiceInput}
         >
           <Mic size={20} />
         </button>
         <div style={{ flex: 1, position: 'relative' }}>
-          <input 
-            type="text" 
-            placeholder="Ask your AI Coach..." 
-            style={{ paddingRight: '48px' }} 
+          <input
+            type="text"
+            placeholder="Ask your AI Coach..."
+            style={{ paddingRight: '48px' }}
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={handleKeyPress}
             disabled={isLoading}
           />
-          <button 
+          <button
             style={{ position: 'absolute', right: '8px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--accent-cyan)', cursor: 'pointer', padding: '4px' }}
             onClick={() => sendMessage(inputValue)}
             disabled={isLoading || !inputValue.trim()}
@@ -157,6 +177,14 @@ export default function AICoachView() {
       <style>{`
         .spin { animation: spin 1s linear infinite; }
         @keyframes spin { 100% { transform: rotate(360deg); } }
+        
+        .markdown-content p { margin: 0 0 12px 0; }
+        .markdown-content p:last-child { margin-bottom: 0; }
+        .markdown-content ul, .markdown-content ol { margin: 8px 0; padding-left: 20px; }
+        .markdown-content li { margin-bottom: 4px; }
+        .markdown-content strong { color: var(--accent-cyan); font-weight: 600; }
+        .markdown-content h1, .markdown-content h2, .markdown-content h3 { margin: 16px 0 8px 0; color: var(--accent-cyan); }
+        .markdown-content code { background: rgba(255,255,255,0.1); padding: 2px 4px; borderRadius: 4px; font-family: monospace; }
       `}</style>
     </div>
   );

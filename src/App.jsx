@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Home, Utensils, Dumbbell, MessageSquare, User } from 'lucide-react';
+import { Home, Utensils, Dumbbell, MessageSquare, User, LogOut } from 'lucide-react';
+import { useAuth } from './hooks/useAuth';
+import AuthView from './components/AuthView';
 import HomeView from './components/HomeView';
 import DietView from './components/DietView';
 import TrainView from './components/TrainView';
@@ -8,56 +10,100 @@ import OnboardingView from './components/OnboardingView';
 import ProfileView from './components/ProfileView';
 
 function App() {
+  const { user, loading, error, register, login, logout, authFetch, isAuthenticated } = useAuth();
   const [activeTab, setActiveTab] = useState('home');
   const [userGoals, setUserGoals] = useState(null);
   const [loggedFoods, setLoggedFoods] = useState([]);
   const [readinessData, setReadinessData] = useState({ hrv_ms: 60, sleep_score: 80 });
 
+  // After auth, load user profile from backend
   useEffect(() => {
-    const goals = localStorage.getItem('user_goals');
-    if (goals) {
-      setUserGoals(JSON.parse(goals));
+    if (!isAuthenticated) {
+      setUserGoals(null);
+      setLoggedFoods([]);
+      return;
     }
-    const foods = localStorage.getItem('logged_foods');
-    if (foods) {
-      setLoggedFoods(JSON.parse(foods));
-    }
-    const readiness = localStorage.getItem('readiness_data');
-    if (readiness) {
-      setReadinessData(JSON.parse(readiness));
-    }
-  }, []);
+    authFetch('/api/auth/me')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.profile) {
+          const { daily_calories, macros, hrv_ms, sleep_score, ...rest } = data.profile;
+          setUserGoals({ ...rest, daily_calories, macros, name: data.name });
+          setReadinessData({ hrv_ms, sleep_score });
+        }
+      })
+      .catch(console.error);
 
-  const handleSetLoggedFoods = (newFoods) => {
-    setLoggedFoods(newFoods);
-    localStorage.setItem('logged_foods', JSON.stringify(newFoods));
-  };
+    // Load today's food logs from backend
+    authFetch('/api/food/logs')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.status === 'success') setLoggedFoods(data.logs || []);
+      })
+      .catch(console.error);
+  }, [isAuthenticated]);
 
+  // ── Auth screen ────────────────────────────────────────────────────────────
+  if (!isAuthenticated) {
+    return (
+      <AuthView
+        onLogin={login}
+        onRegister={register}
+        loading={loading}
+        error={error}
+      />
+    );
+  }
+
+  // ── Onboarding (new user with empty profile) ───────────────────────────────
   if (!userGoals) {
     return (
       <div className="app-container">
         <div className="content-area" style={{ paddingBottom: '20px' }}>
-          <OnboardingView onComplete={(data) => setUserGoals(data)} />
+          <OnboardingView
+            authFetch={authFetch}
+            onComplete={(data) => {
+              setUserGoals({ ...data, name: user?.name });
+            }}
+          />
         </div>
       </div>
     );
   }
 
+  const handleSetLoggedFoods = (newFoods) => {
+    setLoggedFoods(newFoods);
+  };
+
   const renderContent = () => {
     switch (activeTab) {
-      case 'home': return <HomeView userGoals={userGoals} loggedFoods={loggedFoods} />;
-      case 'diet': return <DietView loggedFoods={loggedFoods} setLoggedFoods={handleSetLoggedFoods} />;
-      case 'train': return <TrainView readinessData={readinessData} />;
-      case 'ai': return <AICoachView />;
-      case 'profile': return (
-        <ProfileView 
-          userGoals={userGoals} 
-          setUserGoals={setUserGoals} 
-          readinessData={readinessData} 
-          setReadinessData={setReadinessData} 
-        />
-      );
-      default: return <HomeView userGoals={userGoals} loggedFoods={loggedFoods} readinessData={readinessData} />;
+      case 'home':
+        return <HomeView userGoals={userGoals} loggedFoods={loggedFoods} readinessData={readinessData} setActiveTab={setActiveTab} />;
+      case 'diet':
+        return (
+          <DietView
+            loggedFoods={loggedFoods}
+            setLoggedFoods={handleSetLoggedFoods}
+            authFetch={authFetch}
+          />
+        );
+      case 'train':
+        return <TrainView readinessData={readinessData} authFetch={authFetch} />;
+      case 'ai':
+        return <AICoachView authFetch={authFetch} userGoals={userGoals} />;
+      case 'profile':
+        return (
+          <ProfileView
+            userGoals={userGoals}
+            setUserGoals={setUserGoals}
+            readinessData={readinessData}
+            setReadinessData={setReadinessData}
+            authFetch={authFetch}
+            onLogout={logout}
+          />
+        );
+      default:
+        return <HomeView userGoals={userGoals} loggedFoods={loggedFoods} readinessData={readinessData} setActiveTab={setActiveTab} />;
     }
   };
 
@@ -68,26 +114,22 @@ function App() {
       </div>
 
       <div className="bottom-nav">
-        <button className={`nav-item ${activeTab === 'home' ? 'active' : ''}`} onClick={() => setActiveTab('home')}>
-          <Home />
-          <span>Home</span>
-        </button>
-        <button className={`nav-item ${activeTab === 'diet' ? 'active' : ''}`} onClick={() => setActiveTab('diet')}>
-          <Utensils />
-          <span>Diet</span>
-        </button>
-        <button className={`nav-item ${activeTab === 'train' ? 'active' : ''}`} onClick={() => setActiveTab('train')}>
-          <Dumbbell />
-          <span>Train</span>
-        </button>
-        <button className={`nav-item ${activeTab === 'ai' ? 'active' : ''}`} onClick={() => setActiveTab('ai')}>
-          <MessageSquare />
-          <span>AI Coach</span>
-        </button>
-        <button className={`nav-item ${activeTab === 'profile' ? 'active' : ''}`} onClick={() => setActiveTab('profile')}>
-          <User />
-          <span>Profile</span>
-        </button>
+        {[
+          { id: 'home', icon: <Home />, label: 'Home' },
+          { id: 'diet', icon: <Utensils />, label: 'Diet' },
+          { id: 'train', icon: <Dumbbell />, label: 'Train' },
+          { id: 'ai', icon: <MessageSquare />, label: 'AI Coach' },
+          { id: 'profile', icon: <User />, label: 'Profile' },
+        ].map(({ id, icon, label }) => (
+          <button
+            key={id}
+            className={`nav-item ${activeTab === id ? 'active' : ''}`}
+            onClick={() => setActiveTab(id)}
+          >
+            {icon}
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
     </div>
   );

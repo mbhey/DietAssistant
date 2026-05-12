@@ -1,7 +1,7 @@
 import React from 'react';
 import { Camera, Play, Activity, Heart, Moon } from 'lucide-react';
 
-export default function HomeView({ userGoals, loggedFoods = [], readinessData }) {
+export default function HomeView({ userGoals, loggedFoods = [], readinessData, setActiveTab }) {
   const dailyCalories = userGoals?.daily_calories || 2500;
   const targetProtein = userGoals?.macros?.protein_g || 150;
   const targetCarbs = userGoals?.macros?.carbs_g || 250;
@@ -87,11 +87,11 @@ export default function HomeView({ userGoals, loggedFoods = [], readinessData })
       </div>
 
       <div style={{ display: 'flex', gap: '12px' }}>
-        <button className="btn-secondary" style={{ flex: 1 }}>
+        <button className="btn-secondary" style={{ flex: 1 }} onClick={() => setActiveTab('diet')}>
           <Camera size={18} />
           Log Meal
         </button>
-        <button className="btn-primary" style={{ flex: 1 }}>
+        <button className="btn-primary" style={{ flex: 1 }} onClick={() => setActiveTab('train')}>
           <Play size={18} />
           Workout
         </button>

@@ -1,6 +1,10 @@
-fastapi==0.104.1
-uvicorn==0.24.0.post1
-pydantic==2.5.2
+fastapi
+uvicorn
+pydantic
 openai
 google-genai
 python-dotenv
+sqlalchemy
+passlib[bcrypt]
+pyjwt
+bcrypt==4.3.0
