@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Camera, ScanBarcode, Search, Trash2, Plus, X } from 'lucide-react';
+import CameraCapture from './CameraCapture';
 
 export default function DietView({ loggedFoods, setLoggedFoods, authFetch }) {
   const [loading, setLoading] = useState(false);
@@ -10,6 +11,7 @@ export default function DietView({ loggedFoods, setLoggedFoods, authFetch }) {
 
   const [editingFood, setEditingFood] = useState(null);
   const [editWeight, setEditWeight] = useState(100);
+  const [showCamera, setShowCamera] = useState(false);
 
   const logFood = async (payload) => {
     setLoading(true);
@@ -95,7 +97,7 @@ export default function DietView({ loggedFoods, setLoggedFoods, authFetch }) {
   };
 
   const handleBarcodeLog = () => {
-    const code = prompt("Enter barcode number (Mock):", "5449000000996");
+    const code = prompt("Enter barcode number:", "5449000000996");
     if (code) logFood({ barcode: code });
   };
 
@@ -112,12 +114,22 @@ export default function DietView({ loggedFoods, setLoggedFoods, authFetch }) {
         <button
           className="btn-primary"
           style={{ flex: 1, flexDirection: 'column', gap: '8px', padding: '20px', opacity: loading ? 0.5 : 1 }}
-          onClick={() => logFood({ image_base64: "mock_image" })}
+          onClick={() => setShowCamera(true)}
           disabled={loading}
         >
           <Camera size={32} />
           <span>AI Photo Log</span>
         </button>
+        
+        {showCamera && (
+          <CameraCapture 
+            onClose={() => setShowCamera(false)}
+            onCapture={(base64) => {
+              logFood({ image_base64: base64 });
+              setShowCamera(false);
+            }}
+          />
+        )}
         <button
           className="btn-secondary"
           style={{ flex: 1, flexDirection: 'column', gap: '8px', padding: '20px', opacity: loading ? 0.5 : 1 }}

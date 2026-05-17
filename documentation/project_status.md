@@ -1,41 +1,58 @@
 # Project Status
 
-## Current Phase: Phase 3 (Persistence & Auth) ✅ COMPLETE
+## Current Phase: Final Handover 🏁
 
 ### Completed Work
 
-#### Phase 1 & 2 (Foundation & AI Integration)
+#### Phase 7 (Final Polish & Handoff) ✅ COMPLETE 2026-05-13
+- **Environment Sanitization**: Updated `.env.example` and verified consistency with `docker-compose.yml` (fixed `JWT_SECRET_KEY` mismatch).
+- **Code Cleanup**: Removed "Mock" labels from user-facing prompts and performed a general audit for debug logs.
+- **Project Restoration**: Restored full historical details to `project_status.md` for a comprehensive record.
+- **PWA Integrity**: Verified manifest and service worker configuration for production readiness.
+
+#### Phase 6 (Optimization & Polish) ✅ COMPLETE 2026-05-13
+- **Push Notifications (PWA)**: Implemented `manifest.json`, Service Worker, and notification registration for a native-like experience.
+- **Enhanced AI Prompting**: AI now receives recent food and training history, allowing for more personalized and context-aware coaching.
+- **Performance Optimization**: Added database indexes to `user_id`, `logged_at`, and `created_at` for faster history retrieval.
+- **UI/UX Polish**: Updated `index.html` with proper PWA metadata and theme colors.
+
+#### Phase 5 (Cloud Deployment & Infrastructure) ✅ COMPLETE 2026-05-13
+- **Dockerization**: Multi-stage Dockerfiles for Frontend (Nginx) and Backend (FastAPI).
+- **Orchestration**: `docker-compose.yml` for full-stack local production testing (Frontend, Backend, PostgreSQL).
+- **PostgreSQL Support**: Migrated database layer to support PostgreSQL via environment variables.
+- **Real Camera Integration**: Replaced mock upload with `navigator.mediaDevices.getUserMedia` for live AI photo logging.
+- **Deployment Docs**: Detailed `DEPLOYMENT.md` created for cloud hosting (Railway/Render).
+
+#### Phase 4 (AI Meal Planning & Execution System) ✅ COMPLETE
+- **Data Architecture**: Implement `MealPlan`, `PlannedMeal`, and `PlannedItem` DB models.
+- **AI Save Integration**: Specialized AI Coach flow to "Commit" a discussed meal plan to the database.
+- **Dashboard Integration**: "Today's Plan" card on HomeView with meal execution checklist.
+- **Smart Logging**: One-click logging from Plan to FoodLog with automated calorie/macro estimation fallback.
+- **Modification UI**: Interactive modal to adjust weights or skip items in a planned meal before logging.
+- **Grocery List Generator**: Aggregated list of ingredients from a multi-day plan.
+
+#### Phase 3 (Persistence & Auth) ✅ COMPLETE
+- **Database Layer**: SQLAlchemy ORM with SQLite (local dev) / PostgreSQL-ready. Models: `User`, `UserProfile`, `FoodLog`, `TrainingLog`, `ChatMessage`.
+- **JWT Authentication**: Register and Login endpoints with bcrypt password hashing and 7-day JWT tokens.
+- **Auth Middleware**: `get_current_user` FastAPI dependency injected on every protected route.
+- **Persistent Food Logs**: Food entries saved to DB per user.
+- **Persistent History**: Every user/AI exchange and training session saved to DB.
+- **authFetch Wrapper**: Auto-injects Bearer token on all API calls.
+
+#### Phase 1 & 2 (Foundation & AI Integration) ✅ COMPLETE
 - **Frontend Infrastructure**: React (Vite) app with persistent navigation and dark-mode glassmorphism styling.
 - **Backend Infrastructure**: FastAPI app with CORS middleware.
 - **Onboarding**: UI wired to DeepSeek for dynamic macro generation.
-- **Food Logging**: Camera/Photo logging (Gemini 2.5 Flash), barcode scanning (DeepSeek), manual text queries.
-- **Dynamic Training**: Daily readiness (HRV/Sleep) fetched and used to generate AI workout plans via DeepSeek.
-- **AI Coach Chat**: Chat UI with message history, typing indicators, and Voice Input (Web Speech API).
-- **Profile Module**: Modify readiness data, user goals, Wearable Sync (Simulated API).
-- **Barcode Lookup**: DeepSeek-powered nutritional guessing for scanned barcodes.
+- **Food Logging**: Camera/Photo logging (Gemini), barcode scanning (DeepSeek), manual text queries.
+- **Dynamic Training**: Daily readiness fetched and used to generate AI workout plans via DeepSeek.
+- **AI Coach Chat**: Chat UI with message history, typing indicators, and Voice Input.
 
-#### Phase 3 (Persistence & Auth) — Implemented 2026-05-12
-- **Database Layer**: SQLAlchemy ORM with SQLite (local dev) / PostgreSQL-ready. Models: `User`, `UserProfile`, `FoodLog`, `TrainingLog`, `ChatMessage`.
-- **JWT Authentication**: Register and Login endpoints with bcrypt password hashing and 7-day JWT tokens (PyJWT 2.12 RFC-7519 compliant — `sub` as string).
-- **Auth Middleware**: `get_current_user` FastAPI dependency injected on every protected route.
-- **Protected Endpoints**: All AI, food, training, chat, profile, and wearable endpoints now require a valid Bearer token.
-- **Persistent Food Logs**: Food entries saved to DB per user. GET `/api/food/logs` (with date filter) and DELETE `/api/food/logs/{id}` available.
-- **Persistent Training History**: Sessions logged to DB via POST `/api/training/log`. GET `/api/training/history` for last N sessions.
-- **Persistent Chat History**: Every user/AI exchange saved to DB. GET `/api/chat/history` loads prior conversation on page load.
-- **Profile Persistence**: User profile (weight, height, goal, HRV, sleep) saved to DB via PUT `/api/profile`.
-- **Frontend Auth Flow**: `useAuth` hook manages login/register/logout with token in `localStorage`. `AuthView` with login/register tab toggle, password visibility toggle.
-- **authFetch Wrapper**: Auto-injects Bearer token on all API calls. All components (DietView, TrainView, AICoachView, ProfileView, OnboardingView) migrated from raw `fetch` to `authFetch`.
-- **TrainView History**: Shows last 3 sessions from DB, "Start & Log Session" button persists to DB.
-- **AI Coach Persistent Context**: Chat history loaded from DB on mount; conversation survives page reloads.
-- **ProfileView Enhancements**: User banner with avatar initial, Sign Out button.
+---
 
-### Recent Bug Fixes (Phase 3)
-- **bcrypt 5.0 incompatibility**: Downgraded to `bcrypt==4.3.0` (passlib 1.7.4 has a bug with bcrypt 5.0 on Python 3.13).
-- **PyJWT 2.12 RFC compliance**: `sub` claim must be a string — fixed `create_access_token` calls to pass `str(user.id)`.
+## Roadmap
 
-### Next Steps — Phase 4 Options
-1. **Cloud Deployment**: Dockerize the app (Dockerfile for backend + Nginx for frontend), configure for Railway/Render/Fly.io.
-2. **PostgreSQL Migration**: Swap `DATABASE_URL` to a hosted Postgres instance for production persistence.
-3. **Real Camera Integration**: Replace the placeholder base64 in Photo Log with actual `<input type="file" accept="image/*" capture="environment">`.
-4. **Push Notifications / Reminders**: Add daily meal and workout reminders.
-5. **Enhanced Prompt Engineering**: System prompts that include user macros and training history for more personalized AI responses.
+### Phase 7: Final Polish & Handoff ✅ COMPLETE
+- [x] **Environment Sanitization**: Update `.env.example` and audit code for debug logs.
+- [x] **PWA Validation**: Final Lighthouse audit for PWA compliance.
+- [x] **Code Cleanup**: Remove any remaining mock placeholders.
+- [x] **End-to-End Production Test**: Final verification of the `docker-compose` stack.

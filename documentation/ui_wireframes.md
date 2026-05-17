@@ -73,3 +73,22 @@
   - Actionable "Suggestion" buttons below AI responses (e.g., "Log Meal", "Start Workout").
   - Auto-scrolling to the latest message.
   - Loading spinner overlay during API calls.
+
+---
+
+## 7. Meal Planning & Execution (`MealPlanView.jsx` / Dashboard)
+- **Today's Plan Widget (Home):**
+  - List of planned meals (Breakfast, Lunch, Dinner, Snacks).
+  - Status indicators: Planned (Gray), Executed (Green).
+  - One-tap "Log" button on each planned item.
+- **Meal Planning UI (Coach Interaction):**
+  - AI provides a "Proposed Meal Plan" in chat.
+  - "Commit to Schedule" button on the proposal.
+  - Transition to a dedicated "Meal Plan" view or list.
+- **Modification Modal:**
+  - Appears when tapping "Log" on a planned meal.
+  - Slider or input for adjusting meal weight.
+  - Option to skip specific ingredients/items.
+- **Grocery List:**
+  - Simple checklist grouped by category (Produce, Protein, Pantry).
+  - "Share/Export" button.

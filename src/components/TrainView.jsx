@@ -7,22 +7,24 @@ export default function TrainView({ readinessData, authFetch }) {
   const [sessionLogged, setSessionLogged] = useState(false);
   const [history, setHistory] = useState([]);
 
-  useEffect(() => {
-    const fetchPlan = async () => {
-      try {
-        const res = await authFetch('/api/training/plan', {
-          method: 'POST',
-          body: JSON.stringify(readinessData),
-        });
-        const data = await res.json();
-        setPlan(data);
-      } catch (err) {
-        console.error('Failed to load training plan', err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchPlan = async () => {
+    setLoading(true);
+    try {
+      const res = await authFetch('/api/training/plan', {
+        method: 'POST',
+        body: JSON.stringify(readinessData),
+      });
+      const data = await res.json();
+      setPlan(data);
+    } catch (err) {
+      console.error('Failed to load training plan', err);
+      setPlan({ status: 'error' });
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  useEffect(() => {
     const fetchHistory = async () => {
       try {
         const res = await authFetch('/api/training/history?limit=3');
@@ -62,8 +64,8 @@ export default function TrainView({ readinessData, authFetch }) {
   if (!plan || plan.status === 'error') {
     return (
       <div style={{ padding: '40px', textAlign: 'center' }}>
-        <p>Unable to load your training plan right now.</p>
-        <button className="btn-secondary" onClick={() => window.location.reload()}>Retry</button>
+        <p style={{ marginBottom: '16px', color: 'var(--text-secondary)' }}>Unable to load your training plan right now.</p>
+        <button className="btn-secondary" onClick={fetchPlan}>Retry</button>
       </div>
     );
   }

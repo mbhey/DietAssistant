@@ -70,6 +70,29 @@ export default function AICoachView({ authFetch, userGoals }) {
     }
   };
 
+  const commitMealPlan = async (plan) => {
+    setIsLoading(true);
+    try {
+      const res = await authFetch('/api/meal-plan', {
+        method: 'POST',
+        body: JSON.stringify(plan),
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        setMessages(prev => [...prev, { 
+          role: 'ai', 
+          content: "✅ **Meal plan saved!**\n\nI've added this plan to your schedule. You can track your progress on the Home screen.",
+          suggestions: ['Show my plan', 'Log a meal']
+        }]);
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Failed to save meal plan.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleVoiceInput = () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -122,9 +145,18 @@ export default function AICoachView({ authFetch, userGoals }) {
               <div className="markdown-content" style={{ fontSize: '0.95rem', lineHeight: '1.5', color: 'var(--text-primary)' }}>
                 <ReactMarkdown>{msg.content}</ReactMarkdown>
               </div>
-              {msg.role === 'ai' && msg.suggestions?.length > 0 && idx === messages.length - 1 && (
+              {msg.role === 'ai' && idx === messages.length - 1 && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
-                  {msg.suggestions.map((sug, i) => (
+                  {msg.meal_plan && (
+                    <button 
+                      className="btn-primary" 
+                      style={{ padding: '12px', fontSize: '0.9rem', background: 'var(--accent-green)', color: '#000' }}
+                      onClick={() => commitMealPlan(msg.meal_plan)}
+                    >
+                      📅 Commit Plan to Schedule
+                    </button>
+                  )}
+                  {msg.suggestions?.map((sug, i) => (
                     <button key={i} className="btn-secondary" style={{ justifyContent: 'flex-start', padding: '10px', fontSize: '0.9rem' }} onClick={() => sendMessage(sug)}>
                       {sug}
                     </button>

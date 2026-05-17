@@ -8,3 +8,4 @@ sqlalchemy
 passlib[bcrypt]
 pyjwt
 bcrypt==4.3.0
+psycopg2-binary

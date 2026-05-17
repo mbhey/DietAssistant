@@ -29,6 +29,7 @@ class User(Base):
     food_logs = relationship("FoodLog", back_populates="user", cascade="all, delete")
     training_logs = relationship("TrainingLog", back_populates="user", cascade="all, delete")
     chat_messages = relationship("ChatMessage", back_populates="user", cascade="all, delete")
+    meal_plans = relationship("MealPlan", back_populates="user", cascade="all, delete")
 
 
 class UserProfile(Base):
@@ -54,7 +55,7 @@ class FoodLog(Base):
     __tablename__ = "food_logs"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     name = Column(String, nullable=False)
     calories = Column(Integer, default=0)
     protein_g = Column(Float, default=0)
@@ -62,7 +63,7 @@ class FoodLog(Base):
     fats_g = Column(Float, default=0)
     weight_g = Column(Float, default=100.0)
     icon = Column(String, default="🍽️")
-    logged_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    logged_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
     user = relationship("User", back_populates="food_logs")
 
@@ -71,12 +72,12 @@ class TrainingLog(Base):
     __tablename__ = "training_logs"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     session_title = Column(String, nullable=False)
     duration_minutes = Column(Integer, default=0)
     intensity = Column(String, default="moderate")
     notes = Column(Text, default="")
-    logged_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    logged_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
     user = relationship("User", back_populates="training_logs")
 
@@ -85,12 +86,53 @@ class ChatMessage(Base):
     __tablename__ = "chat_messages"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
     role = Column(String, nullable=False)  # "user" or "ai"
     content = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
     user = relationship("User", back_populates="chat_messages")
+
+
+class MealPlan(Base):
+    __tablename__ = "meal_plans"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    title = Column(String, default="Weekly Plan")
+    is_active = Column(Integer, default=1)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    user = relationship("User", back_populates="meal_plans")
+    meals = relationship("PlannedMeal", back_populates="meal_plan", cascade="all, delete")
+
+
+class PlannedMeal(Base):
+    __tablename__ = "planned_meals"
+
+    id = Column(Integer, primary_key=True, index=True)
+    meal_plan_id = Column(Integer, ForeignKey("meal_plans.id"), nullable=False)
+    day_name = Column(String, nullable=False)  # e.g., "Monday"
+    meal_type = Column(String, nullable=False)  # e.g., "Breakfast"
+    is_logged = Column(Integer, default=0)
+
+    meal_plan = relationship("MealPlan", back_populates="meals")
+    items = relationship("PlannedItem", back_populates="planned_meal", cascade="all, delete")
+
+
+class PlannedItem(Base):
+    __tablename__ = "planned_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    planned_meal_id = Column(Integer, ForeignKey("planned_meals.id"), nullable=False)
+    name = Column(String, nullable=False)
+    weight_g = Column(Float, default=100.0)
+    calories = Column(Integer, default=0)
+    protein_g = Column(Float, default=0)
+    carbs_g = Column(Float, default=0)
+    fats_g = Column(Float, default=0)
+
+    planned_meal = relationship("PlannedMeal", back_populates="items")
 
 
 # ---------- Helpers ----------

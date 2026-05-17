@@ -76,8 +76,15 @@ graph TD
 - [x] Wearable integration (Simulated API for HRV/Sleep sync).
 - [x] Voice-to-Text input for AI Coach.
 
-### Phase 3: Persistence & Security (Planned)
-- [ ] Database integration (PostgreSQL/SQLAlchemy).
-- [ ] User authentication (JWT/OAuth).
-- [ ] Persistent history for chat, food, and training.
-- [ ] Deployment (Docker/Cloud).
+### Phase 3: Persistence & Security (Complete)
+- [x] Database integration (SQLite/SQLAlchemy).
+- [x] User authentication (JWT).
+- [x] Persistent history for chat, food, and training.
+- [x] Auth-guarded API endpoints.
+
+### Phase 4: AI Meal Planning & Execution (In Progress)
+- [ ] **Meal Plan Models**: `MealPlan`, `PlannedMeal`, `PlannedItem` for structured multi-day planning.
+- [ ] **AI Planning Engine**: DeepSeek-powered meal plan generation from chat context.
+- [ ] **One-Tap Logging**: Transition from "Planned" to "Logged" with single click.
+- [ ] **Execution Dashboard**: Track daily completion of planned nutrition.
+- [ ] **Grocery Lists**: Aggregate ingredients from upcoming planned meals.

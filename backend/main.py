@@ -19,7 +19,7 @@ from auth import (
 
 load_dotenv()
 
-app = FastAPI(title="AI Fitness Assistant API - Phase 3")
+app = FastAPI(title="AI Fitness Assistant API - Phase 4")
 
 deepseek_client = OpenAI(
     api_key=os.environ.get("DEEPSEEK_API_KEY"),
@@ -485,10 +485,18 @@ class ReadinessRequest(BaseModel):
 @app.post("/api/training/plan")
 def get_training_plan(
     readiness: ReadinessRequest,
+    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     try:
-        prompt = f"""Elite AI Trainer. Readiness: HRV {readiness.hrv_ms}ms, Sleep {readiness.sleep_score}/100.
+        profile = current_user.profile
+        recent_workouts = db.query(TrainingLog).filter(TrainingLog.user_id == current_user.id).order_by(TrainingLog.logged_at.desc()).limit(3).all()
+        workout_context = ", ".join([w.session_title for w in recent_workouts]) if recent_workouts else "None"
+
+        prompt = f"""Elite AI Trainer. 
+User Goal: {profile.goal if profile else 'maintenance'}. 
+Readiness: HRV {readiness.hrv_ms}ms, Sleep {readiness.sleep_score}/100.
+Recent History: {workout_context}.
 Generate JSON with 'today_session' (title, reason, duration, intensity, exercises[]) and 'week_schedule' (array of 4 days with day, title, duration)."""
 
         res = deepseek_client.chat.completions.create(
@@ -585,12 +593,24 @@ def handle_chat(
     try:
         print(f"--- Chat Request for User {current_user.email} ---")
         profile = current_user.profile
+        
+        # Fetch context: recent food and training
+        recent_meals = db.query(FoodLog).filter(FoodLog.user_id == current_user.id).order_by(FoodLog.logged_at.desc()).limit(3).all()
+        recent_workouts = db.query(TrainingLog).filter(TrainingLog.user_id == current_user.id).order_by(TrainingLog.logged_at.desc()).limit(3).all()
+        
+        meal_context = ", ".join([f"{m.name} ({m.calories}kcal)" for m in recent_meals]) if recent_meals else "None"
+        workout_context = ", ".join([f"{w.session_title} ({w.intensity})" for w in recent_workouts]) if recent_workouts else "None"
+
         system_prompt = (
             f"You are an elite personal fitness and nutrition coach. "
             f"User profile: {profile.goal if profile else 'maintenance'} goal, "
             f"{profile.weight_kg if profile else 70}kg, {profile.height_cm if profile else 175}cm. "
+            f"Recent Meals: {meal_context}. "
+            f"Recent Workouts: {workout_context}. "
             f"Be concise, motivating, and actionable. "
-            f'Return JSON: {{"content": "your reply", "suggestions": ["quick reply 1", "quick reply 2"]}}'
+            f"If the user asks for a meal plan, generate a structured plan in the 'meal_plan' field. "
+            f"A meal plan should cover at least 1-3 days if not specified. "
+            f'Return JSON: {{"content": "reply", "suggestions": [], "meal_plan": {{"title": "Plan Name", "meals": [{{"day_name": "Monday", "meal_type": "Breakfast", "items": [{{"name": "Food", "weight_g": 100, "calories": 150, "protein_g": 10, "carbs_g": 20, "fats_g": 5}}]}}]}}}}'
         )
         msgs = [{"role": "system", "content": system_prompt}]
         msgs += [
@@ -643,6 +663,149 @@ def get_chat_history(
 
 
 # ════════════════════════════════════════════════════════════════════════════
+#  MEAL PLANNING (Phase 4)
+# ════════════════════════════════════════════════════════════════════════════
+
+from database import MealPlan, PlannedMeal, PlannedItem
+
+class PlannedItemSchema(BaseModel):
+    name: str
+    weight_g: float
+    calories: int
+    protein_g: float
+    carbs_g: float
+    fats_g: float
+
+class PlannedMealSchema(BaseModel):
+    day_name: str
+    meal_type: str
+    items: list[PlannedItemSchema]
+
+class MealPlanCreateRequest(BaseModel):
+    title: str = "Weekly Plan"
+    meals: list[PlannedMealSchema]
+
+@app.post("/api/meal-plan")
+def create_meal_plan(
+    req: MealPlanCreateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    # Deactivate previous plans? For now, just add new.
+    # db.query(MealPlan).filter(MealPlan.user_id == current_user.id).update({"is_active": 0})
+    
+    plan = MealPlan(user_id=current_user.id, title=req.title, is_active=1)
+    db.add(plan)
+    db.flush()
+
+    for m_req in req.meals:
+        meal = PlannedMeal(
+            meal_plan_id=plan.id,
+            day_name=m_req.day_name,
+            meal_type=m_req.meal_type
+        )
+        db.add(meal)
+        db.flush()
+        
+        for i_req in m_req.items:
+            item = PlannedItem(
+                planned_meal_id=meal.id,
+                name=i_req.name,
+                weight_g=i_req.weight_g,
+                calories=i_req.calories,
+                protein_g=i_req.protein_g,
+                carbs_g=i_req.carbs_g,
+                fats_g=i_req.fats_g
+            )
+            db.add(item)
+    
+    db.commit()
+    return {"status": "success", "meal_plan_id": plan.id}
+
+@app.get("/api/meal-plan/active")
+def get_active_meal_plan(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    plan = db.query(MealPlan).filter(MealPlan.user_id == current_user.id, MealPlan.is_active == 1).order_by(MealPlan.created_at.desc()).first()
+    if not plan:
+        return {"status": "not_found", "plan": None}
+    
+    return {
+        "status": "success",
+        "plan": {
+            "id": plan.id,
+            "title": plan.title,
+            "meals": [
+                {
+                    "id": m.id,
+                    "day_name": m.day_name,
+                    "meal_type": m.meal_type,
+                    "is_logged": m.is_logged,
+                    "items": [
+                        {
+                            "id": i.id,
+                            "name": i.name,
+                            "weight_g": i.weight_g,
+                            "calories": i.calories,
+                            "macros": {"protein_g": i.protein_g, "carbs_g": i.carbs_g, "fats_g": i.fats_g}
+                        }
+                        for i in m.items
+                    ]
+                }
+                for m in plan.meals
+            ]
+        }
+    }
+
+class LogMealOverride(BaseModel):
+    item_overrides: Optional[list[dict]] = None  # [{"id": 1, "weight_g": 150}, ...]
+
+@app.post("/api/meal-plan/log-meal/{meal_id}")
+def log_planned_meal(
+    meal_id: int,
+    req: Optional[LogMealOverride] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    # Find the planned meal
+    meal = db.query(PlannedMeal).join(MealPlan).filter(
+        PlannedMeal.id == meal_id, 
+        MealPlan.user_id == current_user.id
+    ).first()
+    
+    if not meal:
+        raise HTTPException(status_code=404, detail="Planned meal not found")
+    
+    if meal.is_logged:
+        return {"status": "already_logged"}
+
+    overrides = {o["id"]: o["weight_g"] for o in req.item_overrides} if req and req.item_overrides else {}
+
+    # Convert to FoodLogs
+    for item in meal.items:
+        weight = overrides.get(item.id, item.weight_g)
+        ratio = weight / item.weight_g if item.weight_g > 0 else 1.0
+        
+        log_entry = FoodLog(
+            user_id=current_user.id,
+            name=item.name,
+            calories=int(round(item.calories * ratio)),
+            protein_g=item.protein_g * ratio,
+            carbs_g=item.carbs_g * ratio,
+            fats_g=item.fats_g * ratio,
+            weight_g=weight,
+            icon="📅"
+        )
+        db.add(log_entry)
+    
+    meal.is_logged = 1
+    db.commit()
+    
+    return {"status": "success"}
+
+
+# ════════════════════════════════════════════════════════════════════════════
 #  WEARABLE SYNC
 # ════════════════════════════════════════════════════════════════════════════
 
@@ -676,4 +839,4 @@ def sync_wearable(
 
 @app.get("/")
 def read_root():
-    return {"status": "ok", "message": "AI Fitness Assistant API - Phase 3 (Persistence & Auth)"}
+    return {"status": "ok", "message": "AI Fitness Assistant API - Phase 4 (Meal Planning)"}
